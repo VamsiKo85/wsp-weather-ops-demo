@@ -1,0 +1,1842 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Weather Operations Desk — AI Tools Demo</title>
+<style>
+/* ============================================================
+   CSS VARIABLES
+   ============================================================ */
+:root {
+  --blue-600: #2563EB;
+  --blue-700: #1D4ED8;
+  --blue-500: #3B82F6;
+  --blue-100: #DBEAFE;
+  --blue-50: #EFF6FF;
+  --gray-50: #F9FAFB;
+  --gray-100: #F3F4F6;
+  --gray-200: #E5E7EB;
+  --gray-300: #D1D5DB;
+  --gray-400: #9CA3AF;
+  --gray-500: #6B7280;
+  --gray-600: #4B5563;
+  --gray-700: #374151;
+  --gray-800: #1F2937;
+  --gray-900: #111827;
+  --red-500: #EF4444;
+  --red-600: #DC2626;
+  --red-100: #FEE2E2;
+  --green-500: #22C55E;
+  --green-100: #DCFCE7;
+  --cream: #FAF8F3;
+  --cream-dark: #F3F0E8;
+  --warm-gray: #E8E5DD;
+  --panel-shadow: 0 0 40px rgba(0,0,0,0.15);
+  --fab-shadow: 0 4px 14px rgba(0,0,0,0.25);
+  --font-sans: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Inter', Roboto, sans-serif;
+  --font-serif: 'Georgia', 'Times New Roman', serif;
+  --panel-chatbot-width: 460px;
+  --panel-voice-width: 640px;
+  --fab-size: 56px;
+  --transition-speed: 0.3s;
+}
+
+/* ============================================================
+   RESET & BASE
+   ============================================================ */
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+html, body {
+  height: 100%;
+  font-family: var(--font-sans);
+  color: var(--gray-800);
+  background: linear-gradient(135deg, #E0E7EF 0%, #D6DEE8 50%, #CDD5DF 100%);
+  overflow: hidden;
+}
+
+/* ============================================================
+   LANDING PAGE
+   ============================================================ */
+.landing {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  height: 100vh;
+  text-align: center;
+  padding: 2rem;
+  position: relative;
+}
+
+.landing-icon {
+  width: 72px;
+  height: 72px;
+  background: var(--blue-600);
+  border-radius: 18px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin-bottom: 1.5rem;
+  box-shadow: 0 4px 20px rgba(37,99,235,0.3);
+}
+
+.landing-icon svg { width: 36px; height: 36px; fill: white; }
+
+.landing h1 {
+  font-size: 2rem;
+  font-weight: 700;
+  color: var(--gray-900);
+  margin-bottom: 0.5rem;
+  letter-spacing: -0.02em;
+}
+
+.landing p {
+  font-size: 1.05rem;
+  color: var(--gray-500);
+  max-width: 480px;
+  line-height: 1.6;
+}
+
+.landing-hint {
+  margin-top: 2rem;
+  display: flex;
+  gap: 1.5rem;
+  flex-wrap: wrap;
+  justify-content: center;
+}
+
+.landing-hint-item {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.6rem 1rem;
+  background: rgba(255,255,255,0.7);
+  border-radius: 10px;
+  font-size: 0.875rem;
+  color: var(--gray-600);
+  backdrop-filter: blur(4px);
+}
+
+.landing-hint-item .hint-dot {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+
+.landing-hint-item .hint-dot.blue { background: var(--blue-600); }
+.landing-hint-item .hint-dot.green { background: var(--gray-800); }
+
+/* ============================================================
+   BACKDROP
+   ============================================================ */
+.backdrop {
+  position: fixed;
+  inset: 0;
+  background: rgba(0,0,0,0.2);
+  opacity: 0;
+  visibility: hidden;
+  transition: opacity var(--transition-speed), visibility var(--transition-speed);
+  z-index: 90;
+}
+
+.backdrop.active {
+  opacity: 1;
+  visibility: visible;
+}
+
+/* ============================================================
+   FABs
+   ============================================================ */
+.fabs {
+  position: fixed;
+  bottom: 24px;
+  right: 24px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  z-index: 200;
+}
+
+.fab {
+  width: var(--fab-size);
+  height: var(--fab-size);
+  border-radius: 50%;
+  border: none;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: var(--fab-shadow);
+  transition: transform 0.2s, box-shadow 0.2s;
+  position: relative;
+}
+
+.fab:hover {
+  transform: scale(1.08);
+  box-shadow: 0 6px 20px rgba(0,0,0,0.3);
+}
+
+.fab:active { transform: scale(0.96); }
+
+.fab svg { width: 26px; height: 26px; fill: white; }
+
+.fab-chatbot { background: var(--blue-600); }
+.fab-voice { background: var(--gray-800); }
+
+.fab-tooltip {
+  position: absolute;
+  right: calc(100% + 12px);
+  top: 50%;
+  transform: translateY(-50%);
+  background: var(--gray-800);
+  color: white;
+  font-size: 0.8rem;
+  padding: 0.35rem 0.7rem;
+  border-radius: 6px;
+  white-space: nowrap;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.2s;
+}
+
+.fab:hover .fab-tooltip { opacity: 1; }
+
+.fab.active-fab {
+  transform: scale(1.08);
+  box-shadow: 0 0 0 3px white, var(--fab-shadow);
+}
+
+/* ============================================================
+   PANEL BASE
+   ============================================================ */
+.panel {
+  position: fixed;
+  top: 0;
+  right: 0;
+  height: 100vh;
+  background: white;
+  box-shadow: var(--panel-shadow);
+  z-index: 100;
+  display: flex;
+  flex-direction: column;
+  transform: translateX(100%);
+  transition: transform var(--transition-speed) cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+.panel.open { transform: translateX(0); }
+
+.panel-chatbot { width: var(--panel-chatbot-width); }
+.panel-voice { width: var(--panel-voice-width); }
+
+/* ============================================================
+   PANEL HEADER
+   ============================================================ */
+.panel-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 16px 20px;
+  border-bottom: 1px solid var(--gray-200);
+  flex-shrink: 0;
+}
+
+.panel-header-left {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.panel-header-icon {
+  width: 32px;
+  height: 32px;
+  border-radius: 8px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.panel-header-icon svg { width: 18px; height: 18px; }
+
+.panel-header-icon.blue { background: var(--blue-100); }
+.panel-header-icon.blue svg { fill: var(--blue-600); }
+.panel-header-icon.dark { background: var(--gray-100); }
+.panel-header-icon.dark svg { fill: var(--gray-700); }
+
+.panel-header h2 {
+  font-size: 1rem;
+  font-weight: 600;
+  color: var(--gray-900);
+}
+
+.panel-header-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.btn-icon {
+  width: 32px;
+  height: 32px;
+  border-radius: 8px;
+  border: none;
+  background: transparent;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--gray-400);
+  transition: background 0.15s, color 0.15s;
+}
+
+.btn-icon:hover {
+  background: var(--gray-100);
+  color: var(--gray-600);
+}
+
+.btn-icon svg { width: 18px; height: 18px; fill: currentColor; }
+
+/* ============================================================
+   CHATBOT PANEL
+   ============================================================ */
+.chat-body {
+  flex: 1;
+  overflow-y: auto;
+  padding: 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.chat-welcome {
+  text-align: center;
+  padding: 2rem 1rem;
+}
+
+.chat-welcome-icon {
+  width: 48px;
+  height: 48px;
+  background: var(--blue-50);
+  border-radius: 12px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin: 0 auto 1rem;
+}
+
+.chat-welcome-icon svg { width: 24px; height: 24px; fill: var(--blue-600); }
+
+.chat-welcome h3 {
+  font-size: 1rem;
+  font-weight: 600;
+  color: var(--gray-800);
+  margin-bottom: 0.5rem;
+}
+
+.chat-welcome p {
+  font-size: 0.85rem;
+  color: var(--gray-500);
+  line-height: 1.5;
+}
+
+.chat-welcome-suggestions {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-top: 1rem;
+}
+
+.chat-suggestion {
+  padding: 10px 14px;
+  background: var(--gray-50);
+  border: 1px solid var(--gray-200);
+  border-radius: 10px;
+  font-size: 0.82rem;
+  color: var(--gray-600);
+  cursor: pointer;
+  text-align: left;
+  transition: background 0.15s, border-color 0.15s;
+}
+
+.chat-suggestion:hover {
+  background: var(--blue-50);
+  border-color: var(--blue-500);
+  color: var(--blue-700);
+}
+
+/* Chat messages */
+.chat-msg {
+  display: flex;
+  gap: 10px;
+  max-width: 100%;
+}
+
+.chat-msg.user { flex-direction: row-reverse; }
+
+.chat-msg-avatar {
+  width: 30px;
+  height: 30px;
+  border-radius: 8px;
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 0.7rem;
+  font-weight: 700;
+  color: white;
+}
+
+.chat-msg.user .chat-msg-avatar { background: var(--blue-600); }
+.chat-msg.bot .chat-msg-avatar { background: var(--gray-700); }
+
+.chat-msg-bubble {
+  padding: 12px 16px;
+  border-radius: 14px;
+  font-size: 0.875rem;
+  line-height: 1.55;
+  max-width: 85%;
+}
+
+.chat-msg.user .chat-msg-bubble {
+  background: var(--blue-600);
+  color: white;
+  border-bottom-right-radius: 4px;
+}
+
+.chat-msg.bot .chat-msg-bubble {
+  background: var(--gray-50);
+  color: var(--gray-800);
+  border-bottom-left-radius: 4px;
+}
+
+.chat-source {
+  margin-top: 10px;
+  padding: 8px 12px;
+  background: var(--blue-50);
+  border-radius: 8px;
+  border-left: 3px solid var(--blue-500);
+  font-size: 0.78rem;
+}
+
+.chat-source-label {
+  font-weight: 600;
+  color: var(--blue-700);
+  margin-bottom: 2px;
+}
+
+.chat-source-detail {
+  color: var(--gray-600);
+}
+
+.chat-source-link {
+  color: var(--blue-600);
+  text-decoration: underline;
+  cursor: pointer;
+  font-weight: 500;
+}
+
+.chat-typing {
+  display: flex;
+  gap: 4px;
+  padding: 12px 16px;
+  background: var(--gray-50);
+  border-radius: 14px;
+  border-bottom-left-radius: 4px;
+  width: fit-content;
+}
+
+.chat-typing span {
+  width: 7px;
+  height: 7px;
+  background: var(--gray-400);
+  border-radius: 50%;
+  animation: typing 1.2s ease-in-out infinite;
+}
+
+.chat-typing span:nth-child(2) { animation-delay: 0.15s; }
+.chat-typing span:nth-child(3) { animation-delay: 0.3s; }
+
+@keyframes typing {
+  0%, 60%, 100% { opacity: 0.3; transform: translateY(0); }
+  30% { opacity: 1; transform: translateY(-4px); }
+}
+
+/* Chat input */
+.chat-input-area {
+  padding: 16px 20px;
+  border-top: 1px solid var(--gray-200);
+  flex-shrink: 0;
+}
+
+.chat-input-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  background: var(--gray-50);
+  border: 1px solid var(--gray-200);
+  border-radius: 12px;
+  padding: 4px 4px 4px 14px;
+  transition: border-color 0.15s;
+}
+
+.chat-input-row:focus-within {
+  border-color: var(--blue-500);
+  background: white;
+}
+
+.chat-input-row input {
+  flex: 1;
+  border: none;
+  background: transparent;
+  font-size: 0.875rem;
+  color: var(--gray-800);
+  outline: none;
+  font-family: var(--font-sans);
+}
+
+.chat-input-row input::placeholder { color: var(--gray-400); }
+
+.btn-mic, .btn-send {
+  width: 36px;
+  height: 36px;
+  border-radius: 10px;
+  border: none;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: background 0.15s;
+  flex-shrink: 0;
+}
+
+.btn-mic {
+  background: transparent;
+  color: var(--gray-400);
+}
+
+.btn-mic:hover { background: var(--gray-200); color: var(--gray-600); }
+
+.btn-mic.listening {
+  background: var(--red-100);
+  color: var(--red-600);
+  animation: pulse-mic 1.5s ease-in-out infinite;
+}
+
+.btn-mic svg, .btn-send svg { width: 18px; height: 18px; fill: currentColor; }
+
+.btn-send {
+  background: var(--blue-600);
+  color: white;
+}
+
+.btn-send:hover { background: var(--blue-700); }
+.btn-send:disabled { background: var(--gray-300); cursor: default; }
+
+@keyframes pulse-mic {
+  0%, 100% { box-shadow: 0 0 0 0 rgba(239,68,68,0.3); }
+  50% { box-shadow: 0 0 0 8px rgba(239,68,68,0); }
+}
+
+/* ============================================================
+   VOICE COMPANION PANEL — GRANOLA STYLE
+   ============================================================ */
+.voice-body {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  background: white;
+}
+
+/* Note title area */
+.voice-title-area {
+  padding: 24px 28px 8px;
+  flex-shrink: 0;
+}
+
+.voice-title {
+  font-family: var(--font-sans);
+  font-size: 1.25rem;
+  font-weight: 700;
+  color: var(--gray-900);
+  letter-spacing: -0.01em;
+}
+
+.voice-meta {
+  display: flex;
+  gap: 8px;
+  margin-top: 10px;
+  flex-wrap: wrap;
+}
+
+.voice-meta-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 10px;
+  background: var(--blue-50);
+  border: 1px solid var(--blue-100);
+  border-radius: 6px;
+  font-size: 0.78rem;
+  color: var(--blue-700);
+}
+
+.voice-meta-tag svg { width: 13px; height: 13px; fill: var(--blue-500); }
+
+/* Note content area */
+.voice-content {
+  flex: 1;
+  overflow-y: auto;
+  padding: 16px 28px 20px;
+}
+
+.voice-placeholder {
+  color: var(--gray-400);
+  font-size: 0.95rem;
+  font-style: italic;
+  padding: 8px 0;
+}
+
+/* Text input area for typing notes */
+.voice-text-input-area {
+  margin-top: 12px;
+  position: relative;
+}
+
+.voice-textarea {
+  width: 100%;
+  min-height: 80px;
+  max-height: 200px;
+  padding: 12px 14px;
+  border: 1px solid var(--gray-200);
+  border-radius: 10px;
+  background: white;
+  font-family: var(--font-sans);
+  font-size: 0.875rem;
+  color: var(--gray-800);
+  line-height: 1.55;
+  resize: vertical;
+  outline: none;
+  transition: border-color 0.15s, box-shadow 0.15s;
+}
+
+.voice-textarea::placeholder { color: var(--gray-400); }
+
+.voice-textarea:focus {
+  border-color: var(--blue-500);
+  box-shadow: 0 0 0 3px rgba(37,99,235,0.08);
+}
+
+.voice-textarea-hint {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-top: 6px;
+  font-size: 0.75rem;
+  color: var(--gray-400);
+}
+
+.voice-add-note-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px 12px;
+  background: var(--blue-600);
+  color: white;
+  border: none;
+  border-radius: 6px;
+  font-size: 0.78rem;
+  font-weight: 500;
+  cursor: pointer;
+  transition: background 0.15s;
+}
+
+.voice-add-note-btn:hover { background: var(--blue-700); }
+
+.voice-add-note-btn svg { width: 14px; height: 14px; fill: currentColor; }
+
+/* Live capture entries */
+.voice-entries {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.voice-entry {
+  display: flex;
+  gap: 12px;
+  padding: 6px 0;
+  line-height: 1.55;
+  position: relative;
+}
+
+.voice-entry-time {
+  font-size: 0.75rem;
+  color: var(--gray-400);
+  min-width: 48px;
+  padding-top: 2px;
+  flex-shrink: 0;
+  font-variant-numeric: tabular-nums;
+}
+
+.voice-entry-text {
+  font-size: 0.9rem;
+  color: var(--gray-700);
+}
+
+/* Enhanced / formatted notes area */
+.voice-enhanced {
+  margin-top: 20px;
+  padding-top: 20px;
+  border-top: 2px solid var(--blue-100);
+}
+
+.voice-enhanced-header {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 16px;
+}
+
+.voice-enhanced-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 10px;
+  background: var(--blue-50);
+  border-radius: 6px;
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: var(--blue-600);
+}
+
+.voice-enhanced-badge svg { width: 14px; height: 14px; fill: var(--blue-600); }
+
+.voice-enhanced-content {
+  outline: none;
+  font-size: 0.9rem;
+  line-height: 1.7;
+  color: var(--gray-800);
+}
+
+.voice-enhanced-content h4 {
+  font-size: 0.85rem;
+  font-weight: 700;
+  color: var(--gray-900);
+  margin: 16px 0 6px;
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+}
+
+.voice-enhanced-content h4:first-child { margin-top: 0; }
+
+.voice-enhanced-content p {
+  margin-bottom: 8px;
+}
+
+.voice-enhanced-content ul {
+  margin: 4px 0 12px 0;
+  padding-left: 20px;
+}
+
+.voice-enhanced-content li {
+  margin-bottom: 4px;
+  font-size: 0.875rem;
+  color: var(--gray-700);
+}
+
+/* Voice bottom bar — Granola style */
+.voice-bottom-bar {
+  flex-shrink: 0;
+  padding: 12px 20px;
+  border-top: 1px solid var(--gray-200);
+  background: var(--gray-50);
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.voice-audio-indicator {
+  display: flex;
+  align-items: center;
+  gap: 3px;
+  height: 24px;
+  cursor: pointer;
+  padding: 2px 6px;
+  border-radius: 6px;
+  transition: background 0.15s;
+}
+
+.voice-audio-indicator:hover { background: var(--gray-100); }
+
+.voice-audio-bar {
+  width: 3px;
+  height: 8px;
+  background: var(--gray-400);
+  border-radius: 2px;
+  transition: height 0.15s, background 0.15s;
+}
+
+.voice-audio-indicator.recording .voice-audio-bar {
+  background: var(--blue-500);
+  animation: audio-bar 0.8s ease-in-out infinite alternate;
+}
+
+.voice-audio-bar:nth-child(1) { height: 10px; animation-delay: 0s; }
+.voice-audio-bar:nth-child(2) { height: 16px; animation-delay: 0.1s; }
+.voice-audio-bar:nth-child(3) { height: 8px; animation-delay: 0.2s; }
+.voice-audio-bar:nth-child(4) { height: 14px; animation-delay: 0.05s; }
+.voice-audio-bar:nth-child(5) { height: 6px; animation-delay: 0.15s; }
+
+@keyframes audio-bar {
+  0% { height: 4px; }
+  100% { height: 18px; }
+}
+
+.voice-stop-btn {
+  width: 20px;
+  height: 20px;
+  background: var(--gray-800);
+  border: none;
+  border-radius: 4px;
+  cursor: pointer;
+  flex-shrink: 0;
+  transition: background 0.15s;
+}
+
+.voice-stop-btn:hover { background: var(--red-600); }
+
+.voice-expand-btn {
+  background: none;
+  border: none;
+  cursor: pointer;
+  color: var(--gray-400);
+  display: flex;
+  align-items: center;
+  padding: 2px;
+}
+
+.voice-expand-btn svg { width: 14px; height: 14px; fill: currentColor; }
+
+.voice-prompt-input {
+  flex: 1;
+  border: 1px solid var(--gray-200);
+  background: white;
+  border-radius: 8px;
+  padding: 8px 14px;
+  font-size: 0.85rem;
+  font-family: var(--font-sans);
+  color: var(--gray-800);
+  outline: none;
+  transition: border-color 0.15s;
+}
+
+.voice-prompt-input::placeholder { color: var(--gray-400); }
+.voice-prompt-input:focus { border-color: var(--blue-500); }
+
+.voice-action-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 14px;
+  background: white;
+  border: 1px solid var(--gray-200);
+  border-radius: 8px;
+  font-size: 0.82rem;
+  font-weight: 500;
+  color: var(--gray-700);
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background 0.15s, border-color 0.15s;
+  flex-shrink: 0;
+}
+
+.voice-action-btn:hover {
+  background: var(--blue-50);
+  border-color: var(--blue-500);
+  color: var(--blue-700);
+}
+
+.voice-action-btn svg { width: 16px; height: 16px; }
+
+.voice-action-btn .action-icon {
+  width: 20px;
+  height: 20px;
+  background: var(--blue-100);
+  border-radius: 4px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.voice-action-btn .action-icon svg { width: 12px; height: 12px; fill: var(--blue-600); }
+
+/* Clear session link */
+.voice-clear-link {
+  font-size: 0.75rem;
+  color: var(--gray-400);
+  cursor: pointer;
+  text-decoration: none;
+  transition: color 0.15s;
+  flex-shrink: 0;
+}
+
+.voice-clear-link:hover { color: var(--red-500); }
+
+/* ============================================================
+   SPEECH NOT SUPPORTED NOTICE
+   ============================================================ */
+.speech-notice {
+  padding: 10px 14px;
+  background: #FFFBEB;
+  border: 1px solid #FDE68A;
+  border-radius: 8px;
+  font-size: 0.8rem;
+  color: #92400E;
+  margin: 12px 20px 0;
+  display: none;
+}
+
+/* ============================================================
+   RESPONSIVE
+   ============================================================ */
+@media (max-width: 768px) {
+  .panel-chatbot, .panel-voice { width: 100vw; }
+}
+
+@media (max-width: 480px) {
+  .fabs { bottom: 16px; right: 16px; }
+  .fab { width: 48px; height: 48px; }
+  .fab svg { width: 22px; height: 22px; }
+}
+
+/* ============================================================
+   SCROLLBAR STYLING
+   ============================================================ */
+.chat-body::-webkit-scrollbar,
+.voice-content::-webkit-scrollbar {
+  width: 6px;
+}
+
+.chat-body::-webkit-scrollbar-track,
+.voice-content::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.chat-body::-webkit-scrollbar-thumb,
+.voice-content::-webkit-scrollbar-thumb {
+  background: var(--gray-300);
+  border-radius: 3px;
+}
+
+/* ============================================================
+   LOADING SHIMMER
+   ============================================================ */
+.shimmer-line {
+  height: 12px;
+  background: linear-gradient(90deg, var(--gray-100) 25%, var(--gray-200) 50%, var(--gray-100) 75%);
+  background-size: 200% 100%;
+  animation: shimmer 1.5s ease-in-out infinite;
+  border-radius: 4px;
+  margin-bottom: 8px;
+}
+
+.shimmer-line:last-child { width: 60%; }
+
+@keyframes shimmer {
+  0% { background-position: 200% 0; }
+  100% { background-position: -200% 0; }
+}
+</style>
+</head>
+<body>
+
+<!-- ============================================================
+     LANDING PAGE
+     ============================================================ -->
+<div class="landing">
+  <div class="landing-icon">
+    <svg viewBox="0 0 24 24"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-1 17.93c-3.95-.49-7-3.85-7-7.93 0-.62.08-1.21.21-1.79L9 15v1c0 1.1.9 2 2 2v1.93zm6.9-2.54c-.26-.81-1-1.39-1.9-1.39h-1v-3c0-.55-.45-1-1-1H8v-2h2c.55 0 1-.45 1-1V7h2c1.1 0 2-.9 2-2v-.41c2.93 1.19 5 4.06 5 7.41 0 2.08-.8 3.97-2.1 5.39z"/></svg>
+  </div>
+  <h1>Weather Operations Desk</h1>
+  <p>AI-assisted tools for operational forecasters. Use the floating buttons in the bottom-right corner to open the tools.</p>
+  <div class="landing-hint">
+    <div class="landing-hint-item">
+      <span class="hint-dot blue"></span>
+      Procedure Chatbot
+    </div>
+    <div class="landing-hint-item">
+      <span class="hint-dot green"></span>
+      Forecast Notes
+    </div>
+  </div>
+</div>
+
+<!-- ============================================================
+     BACKDROP
+     ============================================================ -->
+<div class="backdrop" id="backdrop"></div>
+
+<!-- ============================================================
+     CHATBOT PANEL
+     ============================================================ -->
+<div class="panel panel-chatbot" id="panelChatbot">
+  <div class="panel-header">
+    <div class="panel-header-left">
+      <div class="panel-header-icon blue">
+        <svg viewBox="0 0 24 24"><path d="M20 2H4c-1.1 0-2 .9-2 2v18l4-4h14c1.1 0 2-.9 2-2V4c0-1.1-.9-2-2-2zm0 14H5.17L4 17.17V4h16v12z"/><path d="M7 9h2v2H7zm4 0h2v2h-2zm4 0h2v2h-2z"/></svg>
+      </div>
+      <h2>Procedure Assistant</h2>
+    </div>
+    <div class="panel-header-actions">
+      <button class="btn-icon" onclick="closePanel('chatbot')" title="Close">
+        <svg viewBox="0 0 24 24"><path d="M19 6.41L17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg>
+      </button>
+    </div>
+  </div>
+
+  <div class="speech-notice" id="chatSpeechNotice">
+    Voice input requires Chrome or Edge. You can still type your queries below.
+  </div>
+
+  <div class="chat-body" id="chatBody">
+    <div class="chat-welcome" id="chatWelcome">
+      <div class="chat-welcome-icon">
+        <svg viewBox="0 0 24 24"><path d="M11 18h2v-2h-2v2zm1-16C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm0 18c-4.41 0-8-3.59-8-8s3.59-8 8-8 8 3.59 8 8-3.59 8-8 8zm0-14c-2.21 0-4 1.79-4 4h2c0-1.1.9-2 2-2s2 .9 2 2c0 2-3 1.75-3 5h2c0-2.25 3-2.5 3-5 0-2.21-1.79-4-4-4z"/></svg>
+      </div>
+      <h3>Ask about client procedures</h3>
+      <p>Query our client procedure documents using natural language. Try one of these:</p>
+      <div class="chat-welcome-suggestions">
+        <button class="chat-suggestion" onclick="submitChatQuery(this.textContent)">What is the wind speed threshold for CN Rail operations in Alberta?</button>
+        <button class="chat-suggestion" onclick="submitChatQuery(this.textContent)">What are the icing severity levels for NavCanada aviation?</button>
+        <button class="chat-suggestion" onclick="submitChatQuery(this.textContent)">When should Ontario Hydro deploy line crews for wind damage?</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="chat-input-area">
+    <div class="chat-input-row">
+      <input type="text" id="chatInput" placeholder="Ask about a client procedure..." onkeydown="if(event.key==='Enter')sendChat()">
+      <button class="btn-mic" id="chatMicBtn" onclick="toggleChatMic()" title="Voice input">
+        <svg viewBox="0 0 24 24"><path d="M12 14c1.66 0 3-1.34 3-3V5c0-1.66-1.34-3-3-3S9 3.34 9 5v6c0 1.66 1.34 3 3 3zm-1-9c0-.55.45-1 1-1s1 .45 1 1v6c0 .55-.45 1-1 1s-1-.45-1-1V5z"/><path d="M17 11c0 2.76-2.24 5-5 5s-5-2.24-5-5H5c0 3.53 2.61 6.43 6 6.92V21h2v-3.08c3.39-.49 6-3.39 6-6.92h-2z"/></svg>
+      </button>
+      <button class="btn-send" id="chatSendBtn" onclick="sendChat()" title="Send">
+        <svg viewBox="0 0 24 24"><path d="M2.01 21L23 12 2.01 3 2 10l15 2-15 2z"/></svg>
+      </button>
+    </div>
+  </div>
+</div>
+
+<!-- ============================================================
+     VOICE COMPANION PANEL — GRANOLA STYLE
+     ============================================================ -->
+<div class="panel panel-voice" id="panelVoice">
+  <div class="panel-header">
+    <div class="panel-header-left">
+      <div class="panel-header-icon dark">
+        <svg viewBox="0 0 24 24"><path d="M14 2H6c-1.1 0-2 .9-2 2v16c0 1.1.9 2 2 2h12c1.1 0 2-.9 2-2V8l-6-6zm-1 7V3.5L18.5 9H13zM6 20V4h5v7h7v9H6z"/></svg>
+      </div>
+      <h2>Forecast Notes</h2>
+    </div>
+    <div class="panel-header-actions">
+      <button class="btn-icon" onclick="closePanel('voice')" title="Close">
+        <svg viewBox="0 0 24 24"><path d="M19 6.41L17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg>
+      </button>
+    </div>
+  </div>
+
+  <div class="speech-notice" id="voiceSpeechNotice">
+    Voice capture requires Chrome or Edge. You can still add manual entries below.
+  </div>
+
+  <div class="voice-body">
+    <!-- Title area -->
+    <div class="voice-title-area">
+      <div class="voice-title">Shift Notes</div>
+      <div class="voice-meta">
+        <span class="voice-meta-tag">
+          <svg viewBox="0 0 24 24"><path d="M19 3h-1V1h-2v2H8V1H6v2H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2zm0 16H5V8h14v11z"/></svg>
+          <span id="voiceDate"></span>
+        </span>
+        <span class="voice-meta-tag">
+          <svg viewBox="0 0 24 24"><path d="M16 11c1.66 0 2.99-1.34 2.99-3S17.66 5 16 5s-3 1.34-3 3 1.34 3 3 3zm-8 0c1.66 0 2.99-1.34 2.99-3S9.66 5 8 5 5 6.34 5 8s1.34 3 3 3zm0 2c-2.33 0-7 1.17-7 3.5V19h14v-2.5c0-2.33-4.67-3.5-7-3.5z"/></svg>
+          Forecaster on Duty
+        </span>
+        <span class="voice-meta-tag" id="voiceEntryCount">
+          0 entries
+        </span>
+      </div>
+    </div>
+
+    <!-- Content area -->
+    <div class="voice-content" id="voiceContent">
+      <div class="voice-placeholder" id="voicePlaceholder">
+        Type your rough notes below, or use voice capture to dictate observations...
+      </div>
+      <div class="voice-entries" id="voiceEntries"></div>
+      <div class="voice-text-input-area">
+        <textarea class="voice-textarea" id="voiceTextarea" placeholder="Type rough notes here... e.g. Going 60% GFS, 30% ECMWF. NAM verifying better on precip timing over southern Ontario." onkeydown="handleTextareaKey(event)"></textarea>
+        <div class="voice-textarea-hint">
+          <span>Shift+Enter for new line, Enter to add note</span>
+          <button class="voice-add-note-btn" onclick="addTypedNote()">
+            <svg viewBox="0 0 24 24"><path d="M19 13h-6v6h-2v-6H5v-2h6V5h2v6h6v2z"/></svg>
+            Add Note
+          </button>
+        </div>
+      </div>
+      <div class="voice-enhanced" id="voiceEnhanced" style="display:none;">
+        <div class="voice-enhanced-header">
+          <span class="voice-enhanced-badge">
+            <svg viewBox="0 0 24 24"><path d="M19 3H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2zm-5 14H7v-2h7v2zm3-4H7v-2h10v2zm0-4H7V7h10v2z"/></svg>
+            AI-Enhanced Handover Note
+          </span>
+        </div>
+        <div class="voice-enhanced-content" id="voiceEnhancedContent" contenteditable="true">
+        </div>
+      </div>
+    </div>
+
+    <!-- Bottom bar — Granola style -->
+    <div class="voice-bottom-bar">
+      <div class="voice-audio-indicator" id="voiceAudioIndicator" onclick="toggleVoiceRecording()" title="Click to start/stop recording">
+        <div class="voice-audio-bar"></div>
+        <div class="voice-audio-bar"></div>
+        <div class="voice-audio-bar"></div>
+        <div class="voice-audio-bar"></div>
+        <div class="voice-audio-bar"></div>
+      </div>
+      <button class="voice-stop-btn" id="voiceStopBtn" onclick="toggleVoiceRecording()" title="Stop recording" style="display:none;"></button>
+      <button class="voice-expand-btn" title="Options">
+        <svg viewBox="0 0 24 24"><path d="M7.41 8.59L12 13.17l4.59-4.58L18 10l-6 6-6-6z"/></svg>
+      </button>
+      <input type="text" class="voice-prompt-input" id="voicePromptInput" placeholder="Ask anything..." onkeydown="if(event.key==='Enter')handleVoicePrompt()">
+      <button class="voice-action-btn" id="voiceEnhanceBtn" onclick="enhanceNotes()">
+        <span class="action-icon">
+          <svg viewBox="0 0 24 24"><path d="M19 3H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2zm-5 14H7v-2h7v2zm3-4H7v-2h10v2zm0-4H7V7h10v2z"/></svg>
+        </span>
+        Enhance Notes
+      </button>
+      <span class="voice-clear-link" onclick="clearVoiceSession()">Clear</span>
+    </div>
+  </div>
+</div>
+
+<!-- ============================================================
+     FABs
+     ============================================================ -->
+<div class="fabs">
+  <button class="fab fab-chatbot" id="fabChatbot" onclick="togglePanel('chatbot')">
+    <svg viewBox="0 0 24 24"><path d="M20 2H4c-1.1 0-2 .9-2 2v18l4-4h14c1.1 0 2-.9 2-2V4c0-1.1-.9-2-2-2zm0 14H5.17L4 17.17V4h16v12z"/><path d="M7 9h2v2H7zm4 0h2v2h-2zm4 0h2v2h-2z"/></svg>
+    <span class="fab-tooltip">Procedure Chatbot</span>
+  </button>
+  <button class="fab fab-voice" id="fabVoice" onclick="togglePanel('voice')">
+    <svg viewBox="0 0 24 24"><path d="M12 14c1.66 0 3-1.34 3-3V5c0-1.66-1.34-3-3-3S9 3.34 9 5v6c0 1.66 1.34 3 3 3z"/><path d="M17 11c0 2.76-2.24 5-5 5s-5-2.24-5-5H5c0 3.53 2.61 6.43 6 6.92V21h2v-3.08c3.39-.49 6-3.39 6-6.92h-2z"/></svg>
+    <span class="fab-tooltip">Forecast Notes</span>
+  </button>
+</div>
+
+<!-- ============================================================
+     JAVASCRIPT
+     ============================================================ -->
+<script>
+// ============================================================
+// STATE
+// ============================================================
+const state = {
+  activePanel: null, // 'chatbot' | 'voice' | null
+  chatMessages: [],
+  chatMicListening: false,
+  voiceRecording: false,
+  voiceEntries: [],
+  voiceEnhanced: false,
+  voiceEnhancedEdited: false,
+};
+
+// ============================================================
+// MOCK PROCEDURE DOCUMENTS
+// ============================================================
+const DOCUMENTS = [
+  {
+    id: 'DOC-CN-2024-001',
+    name: 'CN Rail Operations — Alberta Wind Protocol',
+    client: 'CN Rail',
+    chunks: [
+      {
+        section: 'Section 2.1 — General Wind Speed Thresholds',
+        text: 'All CN Rail operations in the Alberta corridor shall observe the following wind speed thresholds. Sustained winds of 60 km/h or greater require a speed restriction of 50 mph for all freight trains. Sustained winds of 80 km/h or greater require a full operational halt for empty container and intermodal cars. Sustained winds of 100 km/h or greater require a system-wide halt of all rail operations in the affected subdivision.'
+      },
+      {
+        section: 'Section 2.3 — Gust Criteria',
+        text: 'Wind gust criteria apply independently of sustained wind thresholds. Gusts exceeding 90 km/h at any reporting station within the subdivision require immediate notification to the Operations Control Centre. Gusts exceeding 110 km/h require precautionary halts for all high-profile rolling stock within 30 minutes of the report. The forecaster shall issue a gust advisory when gust-to-sustained ratios exceed 1.5 and sustained winds are above 40 km/h.'
+      },
+      {
+        section: 'Section 3.1 — Regional Exceptions — Mountain Corridors',
+        text: 'For mountain corridor subdivisions (Jasper, Yellowhead, Crowsnest), wind thresholds are reduced by 15 km/h due to terrain channeling effects. Bridge crossings over the Athabasca and Bow River require a separate wind assessment when any station within 50 km reports sustained winds above 50 km/h. High-wind derailment risk zones identified in Appendix C require mandatory inspections after any event exceeding 70 km/h sustained for more than 2 hours.'
+      },
+      {
+        section: 'Section 4.1 — Reporting Requirements',
+        text: 'The duty forecaster shall provide wind condition updates to CN Rail Dispatch every 3 hours during normal operations. During active wind events (sustained above 50 km/h), updates shall increase to hourly. All threshold exceedances must be communicated within 15 minutes of detection. A post-event summary report is required within 24 hours of event termination, documenting peak winds, duration, affected subdivisions, and any operational impacts.'
+      }
+    ]
+  },
+  {
+    id: 'DOC-NAV-2024-003',
+    name: 'NavCanada Aviation Icing Procedures',
+    client: 'NavCanada',
+    chunks: [
+      {
+        section: 'Section 1.2 — Icing Severity Definitions',
+        text: 'Icing severity levels for aviation operations are classified as follows. Trace: ice becomes noticeable, rate of accumulation slightly greater than sublimation, not hazardous unless encountered for extended period. Light: rate of accumulation may create a problem if flight continues for more than one hour, occasional use of de-icing equipment required. Moderate: rate of accumulation is such that even short encounters become potentially hazardous, use of de-icing equipment or diversion is necessary. Severe: rate of accumulation is such that de-icing equipment fails to reduce or control the hazard, immediate diversion is necessary.'
+      },
+      {
+        section: 'Section 2.1 — De-icing Trigger Criteria',
+        text: 'De-icing procedures shall be initiated when surface temperature is at or below 0°C and any of the following conditions exist: active freezing precipitation (freezing rain, freezing drizzle, ice pellets), frost or ice formation observed on aircraft surfaces, or the forecaster has issued an icing SIGMET for the terminal area. The holdover time tables in Appendix B shall be referenced for all Type I, II, III, and IV de-icing fluid applications. Pilots shall be informed of current holdover times with each clearance.'
+      },
+      {
+        section: 'Section 2.4 — PIREP Integration and Forecaster Response',
+        text: 'Pilot Reports (PIREPs) of icing shall be integrated into the forecast assessment within 10 minutes of receipt. When a PIREP reports moderate or severe icing at any altitude within the terminal approach area, the duty forecaster shall immediately update the SIGMET and notify approach control. Three or more PIREPs of light icing within a 1-hour period at similar altitudes shall trigger an icing advisory upgrade. The forecaster shall validate PIREP icing reports against current sounding data and NWP icing algorithms before issuing new products.'
+      },
+      {
+        section: 'Section 3.2 — Aircraft Category Thresholds',
+        text: 'Different aircraft categories have varying icing tolerances. Category A (large transport jets): light icing conditions permissible for en-route flight, moderate icing requires monitoring and possible altitude change. Category B (regional turboprops): trace to light icing permissible, moderate icing requires immediate re-routing or altitude change. Category C (small single-engine): any icing conditions above trace require immediate advisory to pilot, recommend diversion or altitude change. Category D (helicopters): any reported icing requires immediate notification to flight operations.'
+      }
+    ]
+  },
+  {
+    id: 'DOC-OH-2024-007',
+    name: 'Ontario Hydro Severe Weather Response Plan',
+    client: 'Ontario Hydro',
+    chunks: [
+      {
+        section: 'Section 1.1 — Lightning Proximity Rules',
+        text: 'All outdoor line crew operations shall cease when lightning is detected within 30 km of the work site. The lightning detection threshold is based on the Vaisala GLD360 network data feed. Operations shall not resume until 30 minutes have elapsed since the last detected stroke within the 30 km radius. The duty forecaster shall provide lightning proximity alerts at the 50 km, 30 km, and 10 km thresholds. Extended lightning events requiring crew stand-down for more than 4 hours shall trigger a shift reassessment with the Operations Manager.'
+      },
+      {
+        section: 'Section 2.1 — Wind Damage Thresholds for Line Crews',
+        text: 'Line crew deployment for wind damage assessment and repair shall follow these thresholds. Winds of 70 km/h sustained or gusts to 90 km/h: pre-position crews for potential rapid deployment. Winds of 90 km/h sustained or gusts to 110 km/h: deploy assessment crews to priority circuits within 2 hours of event onset. Winds exceeding 110 km/h sustained or gusts above 130 km/h: activate full storm response protocol, all available crews deployed. No bucket truck or aerial work shall be conducted when sustained winds exceed 40 km/h at the work site.'
+      },
+      {
+        section: 'Section 2.3 — Ice Storm Response Protocol',
+        text: 'Ice accretion on power lines is monitored using the ice loading model. When ice loading exceeds 10 mm radial equivalent, pre-position repair crews and materials. At 20 mm radial equivalent, activate mutual aid agreements with neighboring utilities. At 30 mm radial equivalent or greater, full emergency response is declared. The forecaster shall provide ice accretion forecasts every 6 hours during freezing rain events, including expected peak loading and time of onset/cessation.'
+      },
+      {
+        section: 'Section 3.1 — Escalation Matrix',
+        text: 'The escalation matrix defines notification requirements based on weather severity. Level 1 (Watch): forecaster notifies Operations Planning of potential severe weather 24-48 hours in advance. Level 2 (Warning): forecaster notifies Operations Manager and Regional Supervisors 6-12 hours in advance, crew pre-positioning begins. Level 3 (Emergency): forecaster participates in real-time coordination calls every 2 hours, all management notified, mutual aid activated. Level 4 (Catastrophic): Provincial Emergency Operations Centre activated, forecaster embedded in EOC for duration of event.'
+      }
+    ]
+  }
+];
+
+// ============================================================
+// GOLDEN PATH RESPONSES (pre-written for demo polish)
+// ============================================================
+const GOLDEN_RESPONSES = {
+  'wind speed threshold cn rail alberta': {
+    answer: 'CN Rail operations in the Alberta corridor have three primary wind speed thresholds:\n\n• **60 km/h sustained** — Speed restriction of 50 mph applies to all freight trains\n• **80 km/h sustained** — Full operational halt for empty container and intermodal cars\n• **100 km/h sustained** — System-wide halt of all rail operations in the affected subdivision\n\nAdditionally, for mountain corridor subdivisions (Jasper, Yellowhead, Crowsnest), these thresholds are reduced by 15 km/h due to terrain channeling effects.',
+    docId: 'DOC-CN-2024-001',
+    docName: 'CN Rail Operations — Alberta Wind Protocol',
+    section: 'Section 2.1 — General Wind Speed Thresholds',
+    confidence: 97
+  },
+  'icing severity levels navcanada aviation': {
+    answer: 'NavCanada defines four icing severity levels for aviation operations:\n\n• **Trace** — Ice becomes noticeable, accumulation slightly greater than sublimation. Not hazardous unless encountered for an extended period.\n• **Light** — May create a problem if flight continues for more than one hour. Occasional use of de-icing equipment required.\n• **Moderate** — Even short encounters become potentially hazardous. De-icing equipment or diversion is necessary.\n• **Severe** — De-icing equipment fails to reduce or control the hazard. Immediate diversion is necessary.\n\nPIREPs of moderate or severe icing require immediate SIGMET updates and approach control notification.',
+    docId: 'DOC-NAV-2024-003',
+    docName: 'NavCanada Aviation Icing Procedures',
+    section: 'Section 1.2 — Icing Severity Definitions',
+    confidence: 96
+  },
+  'ontario hydro deploy line crews wind damage': {
+    answer: 'Ontario Hydro line crew deployment follows a tiered threshold system:\n\n• **70 km/h sustained or gusts to 90 km/h** — Pre-position crews for potential rapid deployment\n• **90 km/h sustained or gusts to 110 km/h** — Deploy assessment crews to priority circuits within 2 hours of event onset\n• **110+ km/h sustained or gusts above 130 km/h** — Activate full storm response protocol; all available crews deployed\n\n**Important safety note:** No bucket truck or aerial work shall be conducted when sustained winds exceed 40 km/h at the work site.',
+    docId: 'DOC-OH-2024-007',
+    docName: 'Ontario Hydro Severe Weather Response Plan',
+    section: 'Section 2.1 — Wind Damage Thresholds for Line Crews',
+    confidence: 95
+  }
+};
+
+// ============================================================
+// PANEL MANAGEMENT
+// ============================================================
+function togglePanel(panel) {
+  if (state.activePanel === panel) {
+    closePanel(panel);
+  } else {
+    if (state.activePanel) {
+      closePanelSilent(state.activePanel);
+    }
+    openPanel(panel);
+  }
+}
+
+function openPanel(panel) {
+  state.activePanel = panel;
+  const el = panel === 'chatbot' ? document.getElementById('panelChatbot') : document.getElementById('panelVoice');
+  const fab = panel === 'chatbot' ? document.getElementById('fabChatbot') : document.getElementById('fabVoice');
+  el.classList.add('open');
+  fab.classList.add('active-fab');
+  document.getElementById('backdrop').classList.add('active');
+}
+
+function closePanel(panel) {
+  state.activePanel = null;
+  closePanelSilent(panel);
+  document.getElementById('backdrop').classList.remove('active');
+}
+
+function closePanelSilent(panel) {
+  const el = panel === 'chatbot' ? document.getElementById('panelChatbot') : document.getElementById('panelVoice');
+  const fab = panel === 'chatbot' ? document.getElementById('fabChatbot') : document.getElementById('fabVoice');
+  el.classList.remove('open');
+  fab.classList.remove('active-fab');
+  // Stop voice recording if closing voice panel
+  if (panel === 'voice' && state.voiceRecording) {
+    stopVoiceRecording();
+  }
+  // Stop chat mic if closing chatbot panel
+  if (panel === 'chatbot' && state.chatMicListening) {
+    stopChatMic();
+  }
+}
+
+// Backdrop click
+document.getElementById('backdrop').addEventListener('click', () => {
+  if (state.activePanel) closePanel(state.activePanel);
+});
+
+// ============================================================
+// SPEECH RECOGNITION SETUP
+// ============================================================
+const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+let speechSupported = !!SpeechRecognition;
+
+let chatRecognition = null;
+let voiceRecognition = null;
+
+if (speechSupported) {
+  chatRecognition = new SpeechRecognition();
+  chatRecognition.continuous = false;
+  chatRecognition.interimResults = true;
+  chatRecognition.lang = 'en-US';
+
+  chatRecognition.onresult = (event) => {
+    let transcript = '';
+    for (let i = event.resultIndex; i < event.results.length; i++) {
+      transcript += event.results[i][0].transcript;
+    }
+    document.getElementById('chatInput').value = transcript;
+    if (event.results[event.results.length - 1].isFinal) {
+      stopChatMic();
+      sendChat();
+    }
+  };
+
+  chatRecognition.onend = () => {
+    if (state.chatMicListening) stopChatMic();
+  };
+
+  chatRecognition.onerror = () => {
+    stopChatMic();
+  };
+
+  voiceRecognition = new SpeechRecognition();
+  voiceRecognition.continuous = true;
+  voiceRecognition.interimResults = true;
+  voiceRecognition.lang = 'en-US';
+
+  let voiceInterimText = '';
+
+  voiceRecognition.onresult = (event) => {
+    for (let i = event.resultIndex; i < event.results.length; i++) {
+      if (event.results[i].isFinal) {
+        const text = event.results[i][0].transcript.trim();
+        if (text) addVoiceEntry(text);
+        voiceInterimText = '';
+      } else {
+        voiceInterimText = event.results[i][0].transcript;
+      }
+    }
+  };
+
+  voiceRecognition.onend = () => {
+    // Restart if we're still supposed to be recording
+    if (state.voiceRecording) {
+      try { voiceRecognition.start(); } catch(e) {}
+    }
+  };
+
+  voiceRecognition.onerror = (e) => {
+    if (e.error === 'not-allowed' || e.error === 'service-not-allowed') {
+      stopVoiceRecording();
+    }
+    // For other errors, onend will restart
+  };
+} else {
+  // Show notices
+  window.addEventListener('DOMContentLoaded', () => {
+    document.getElementById('chatSpeechNotice').style.display = 'block';
+    document.getElementById('voiceSpeechNotice').style.display = 'block';
+  });
+}
+
+// ============================================================
+// CHATBOT — VOICE INPUT
+// ============================================================
+function toggleChatMic() {
+  if (!speechSupported) return;
+  if (state.chatMicListening) {
+    stopChatMic();
+  } else {
+    startChatMic();
+  }
+}
+
+function startChatMic() {
+  state.chatMicListening = true;
+  document.getElementById('chatMicBtn').classList.add('listening');
+  document.getElementById('chatInput').placeholder = 'Listening...';
+  try { chatRecognition.start(); } catch(e) {}
+}
+
+function stopChatMic() {
+  state.chatMicListening = false;
+  document.getElementById('chatMicBtn').classList.remove('listening');
+  document.getElementById('chatInput').placeholder = 'Ask about a client procedure...';
+  try { chatRecognition.stop(); } catch(e) {}
+}
+
+// ============================================================
+// CHATBOT — SEND & MOCK RETRIEVAL
+// ============================================================
+function sendChat() {
+  const input = document.getElementById('chatInput');
+  const query = input.value.trim();
+  if (!query) return;
+  input.value = '';
+
+  // Hide welcome
+  const welcome = document.getElementById('chatWelcome');
+  if (welcome) welcome.style.display = 'none';
+
+  // Add user message
+  addChatMessage('user', query);
+
+  // Show typing indicator
+  showTypingIndicator();
+
+  // Simulate delay then respond
+  setTimeout(() => {
+    removeTypingIndicator();
+    const response = getResponse(query);
+    addChatMessage('bot', response.answer, response);
+  }, 1200 + Math.random() * 800);
+}
+
+function submitChatQuery(text) {
+  document.getElementById('chatInput').value = text;
+  sendChat();
+}
+
+function addChatMessage(role, text, meta) {
+  const body = document.getElementById('chatBody');
+  const msg = document.createElement('div');
+  msg.className = `chat-msg ${role}`;
+
+  const avatar = document.createElement('div');
+  avatar.className = 'chat-msg-avatar';
+  avatar.textContent = role === 'user' ? 'You' : 'AI';
+
+  const bubble = document.createElement('div');
+  bubble.className = 'chat-msg-bubble';
+
+  if (role === 'bot') {
+    bubble.innerHTML = formatMarkdown(text);
+
+    if (meta && meta.docName) {
+      const source = document.createElement('div');
+      source.className = 'chat-source';
+      source.innerHTML = `
+        <div class="chat-source-label">${meta.docName}</div>
+        <div class="chat-source-detail">${meta.section}</div>
+        <div class="chat-source-detail" style="margin-top:4px;">
+          <span class="chat-source-link">View source</span> · Confidence: ${meta.confidence}%
+        </div>
+      `;
+      bubble.appendChild(source);
+    }
+  } else {
+    bubble.textContent = text;
+  }
+
+  msg.appendChild(avatar);
+  msg.appendChild(bubble);
+  body.appendChild(msg);
+  body.scrollTop = body.scrollHeight;
+
+  state.chatMessages.push({ role, text });
+}
+
+function showTypingIndicator() {
+  const body = document.getElementById('chatBody');
+  const wrapper = document.createElement('div');
+  wrapper.className = 'chat-msg bot';
+  wrapper.id = 'typingIndicator';
+
+  const avatar = document.createElement('div');
+  avatar.className = 'chat-msg-avatar';
+  avatar.textContent = 'AI';
+
+  const typing = document.createElement('div');
+  typing.className = 'chat-typing';
+  typing.innerHTML = '<span></span><span></span><span></span>';
+
+  wrapper.appendChild(avatar);
+  wrapper.appendChild(typing);
+  body.appendChild(wrapper);
+  body.scrollTop = body.scrollHeight;
+}
+
+function removeTypingIndicator() {
+  const el = document.getElementById('typingIndicator');
+  if (el) el.remove();
+}
+
+// ============================================================
+// CHATBOT — MOCK RETRIEVAL ENGINE
+// ============================================================
+function getResponse(query) {
+  const q = query.toLowerCase().replace(/[?.,!]/g, '');
+
+  // Check golden path responses first
+  for (const [key, response] of Object.entries(GOLDEN_RESPONSES)) {
+    const keyWords = key.split(' ');
+    const matchCount = keyWords.filter(w => q.includes(w)).length;
+    if (matchCount >= keyWords.length * 0.6) {
+      return response;
+    }
+  }
+
+  // Fallback: keyword search across all chunks
+  const queryWords = q.split(/\s+/).filter(w => w.length > 2);
+  let bestMatch = null;
+  let bestScore = 0;
+
+  for (const doc of DOCUMENTS) {
+    for (const chunk of doc.chunks) {
+      const chunkLower = chunk.text.toLowerCase();
+      let score = 0;
+      for (const word of queryWords) {
+        if (chunkLower.includes(word)) score++;
+      }
+      if (score > bestScore) {
+        bestScore = score;
+        bestMatch = { doc, chunk };
+      }
+    }
+  }
+
+  if (bestMatch && bestScore >= 2) {
+    // Generate a response from the matched chunk
+    const sentences = bestMatch.chunk.text.split('. ');
+    const relevantSentences = sentences.slice(0, Math.min(3, sentences.length)).join('. ') + '.';
+
+    return {
+      answer: `Based on the ${bestMatch.doc.client} procedures:\n\n${relevantSentences}\n\nPlease refer to the full document for complete operational details.`,
+      docId: bestMatch.doc.id,
+      docName: bestMatch.doc.name,
+      section: bestMatch.chunk.section,
+      confidence: 75 + Math.floor(Math.random() * 15)
+    };
+  }
+
+  // No match
+  return {
+    answer: "I couldn't find a specific procedure matching your query in the loaded documents. The current document set covers:\n\n• **CN Rail** — Alberta Wind Protocol\n• **NavCanada** — Aviation Icing Procedures\n• **Ontario Hydro** — Severe Weather Response Plan\n\nTry rephrasing your question or asking about wind thresholds, icing procedures, or severe weather response protocols.",
+    docName: null,
+    section: null,
+    confidence: null
+  };
+}
+
+function formatMarkdown(text) {
+  // Simple markdown-like formatting
+  return text
+    .replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>')
+    .replace(/\n\n/g, '</p><p>')
+    .replace(/\n• /g, '<br>• ')
+    .replace(/\n/g, '<br>')
+    .replace(/^/, '<p>')
+    .replace(/$/, '</p>');
+}
+
+// ============================================================
+// VOICE COMPANION — RECORDING
+// ============================================================
+function toggleVoiceRecording() {
+  if (state.voiceRecording) {
+    stopVoiceRecording();
+  } else {
+    startVoiceRecording();
+  }
+}
+
+function startVoiceRecording() {
+  if (!speechSupported) return;
+  state.voiceRecording = true;
+  document.getElementById('voiceAudioIndicator').classList.add('recording');
+  document.getElementById('voiceStopBtn').style.display = 'block';
+  document.getElementById('voicePlaceholder').style.display = 'none';
+  try { voiceRecognition.start(); } catch(e) {}
+}
+
+function stopVoiceRecording() {
+  state.voiceRecording = false;
+  document.getElementById('voiceAudioIndicator').classList.remove('recording');
+  document.getElementById('voiceStopBtn').style.display = 'none';
+  try { voiceRecognition.stop(); } catch(e) {}
+}
+
+function addVoiceEntry(text, source) {
+  const now = new Date();
+  const time = now.toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit', hour12: false });
+  const label = source === 'typed' ? 'typed' : 'voice';
+
+  state.voiceEntries.push({ time, text, timestamp: now, source: label });
+
+  const entriesEl = document.getElementById('voiceEntries');
+  const entry = document.createElement('div');
+  entry.className = 'voice-entry';
+  entry.innerHTML = `
+    <span class="voice-entry-time">${time}</span>
+    <span class="voice-entry-text">${escapeHTML(text)}</span>
+  `;
+  entriesEl.appendChild(entry);
+
+  // Update entry count
+  document.getElementById('voiceEntryCount').textContent = state.voiceEntries.length + ' entr' + (state.voiceEntries.length === 1 ? 'y' : 'ies');
+
+  // Scroll to bottom
+  const content = document.getElementById('voiceContent');
+  content.scrollTop = content.scrollHeight;
+
+  document.getElementById('voicePlaceholder').style.display = 'none';
+}
+
+function addTypedNote() {
+  const textarea = document.getElementById('voiceTextarea');
+  const text = textarea.value.trim();
+  if (!text) return;
+
+  // Split by newlines — each line becomes a separate entry
+  const lines = text.split('\n').map(l => l.trim()).filter(l => l.length > 0);
+  for (const line of lines) {
+    addVoiceEntry(line, 'typed');
+  }
+
+  textarea.value = '';
+  textarea.focus();
+}
+
+function handleTextareaKey(event) {
+  if (event.key === 'Enter' && !event.shiftKey) {
+    event.preventDefault();
+    addTypedNote();
+  }
+}
+
+// ============================================================
+// VOICE COMPANION — ENHANCE NOTES
+// ============================================================
+function enhanceNotes() {
+  if (state.voiceEntries.length === 0) {
+    alert('No entries to enhance. Type some notes or use voice capture first.');
+    return;
+  }
+
+  if (state.voiceEnhanced && state.voiceEnhancedEdited) {
+    if (!confirm('Your edited notes will be replaced. Continue?')) return;
+  }
+
+  // Show enhanced area with loading shimmer
+  const enhanced = document.getElementById('voiceEnhanced');
+  const content = document.getElementById('voiceEnhancedContent');
+  enhanced.style.display = 'block';
+  content.innerHTML = `
+    <div class="shimmer-line" style="width:90%"></div>
+    <div class="shimmer-line" style="width:75%"></div>
+    <div class="shimmer-line" style="width:85%"></div>
+    <div class="shimmer-line" style="width:60%"></div>
+  `;
+
+  // Simulate AI processing delay
+  setTimeout(() => {
+    content.innerHTML = generateEnhancedNotes();
+    state.voiceEnhanced = true;
+    state.voiceEnhancedEdited = false;
+
+    // Listen for edits
+    content.addEventListener('input', () => {
+      state.voiceEnhancedEdited = true;
+    }, { once: true });
+
+    // Scroll to enhanced section
+    const voiceContent = document.getElementById('voiceContent');
+    voiceContent.scrollTop = voiceContent.scrollHeight;
+  }, 1500);
+}
+
+function generateEnhancedNotes() {
+  const entries = state.voiceEntries;
+  const allText = entries.map(e => e.text.toLowerCase()).join(' ');
+
+  // Categorize entries
+  const modelBlend = [];
+  const observations = [];
+  const actions = [];
+  const conditions = [];
+  const other = [];
+
+  for (const entry of entries) {
+    const t = entry.text.toLowerCase();
+    if (t.includes('percent') || t.includes('%') || t.includes('model') || t.includes('blend') || t.includes('american') || t.includes('european') || t.includes('gfs') || t.includes('ecmwf') || t.includes('nam') || t.includes('hrrr') || t.includes('weighting') || t.includes('going with')) {
+      modelBlend.push(entry);
+    } else if (t.includes('verif') || t.includes('diverge') || t.includes('observ') || t.includes('radar') || t.includes('satellite') || t.includes('trend') || t.includes('actual') || t.includes('noted') || t.includes('showing')) {
+      observations.push(entry);
+    } else if (t.includes('alert') || t.includes('issued') || t.includes('called') || t.includes('notified') || t.includes('sent') || t.includes('updated') || t.includes('contacted') || t.includes('action')) {
+      actions.push(entry);
+    } else if (t.includes('temperature') || t.includes('wind') || t.includes('rain') || t.includes('snow') || t.includes('precip') || t.includes('cloud') || t.includes('pressure') || t.includes('front') || t.includes('system') || t.includes('weather') || t.includes('condition')) {
+      conditions.push(entry);
+    } else {
+      other.push(entry);
+    }
+  }
+
+  // If nothing categorized well, put everything in observations
+  if (modelBlend.length === 0 && observations.length === 0 && actions.length === 0 && conditions.length === 0) {
+    for (const e of other) observations.push(e);
+    other.length = 0;
+  }
+
+  // Build HTML
+  let html = '';
+
+  // Shift Conditions
+  html += '<h4>Shift Conditions Summary</h4>';
+  if (conditions.length > 0) {
+    html += '<ul>';
+    for (const e of conditions) html += `<li>${escapeHTML(e.text)}</li>`;
+    html += '</ul>';
+  } else {
+    html += '<p>General operational conditions observed throughout the shift. Refer to captured notes for specific details.</p>';
+  }
+
+  // Model Blend
+  html += '<h4>Model Blend Decisions & Rationale</h4>';
+  if (modelBlend.length > 0) {
+    html += '<ul>';
+    for (const e of modelBlend) html += `<li>${escapeHTML(e.text)} <em style="color:var(--gray-400);">(${e.time})</em></li>`;
+    html += '</ul>';
+  } else {
+    html += '<p>No specific model blend decisions captured this session.</p>';
+  }
+
+  // Key Observations
+  html += '<h4>Key Observations & Verifications</h4>';
+  if (observations.length > 0) {
+    html += '<ul>';
+    for (const e of observations) html += `<li>${escapeHTML(e.text)} <em style="color:var(--gray-400);">(${e.time})</em></li>`;
+    html += '</ul>';
+  } else {
+    html += '<p>No specific observation notes captured.</p>';
+  }
+
+  // Actions Taken
+  html += '<h4>Actions Taken</h4>';
+  if (actions.length > 0) {
+    html += '<ul>';
+    for (const e of actions) html += `<li>${escapeHTML(e.text)} <em style="color:var(--gray-400);">(${e.time})</em></li>`;
+    html += '</ul>';
+  } else {
+    html += '<p>No specific actions recorded this session.</p>';
+  }
+
+  // Suggestions
+  html += '<h4>Suggestions for Incoming Forecaster</h4>';
+  if (other.length > 0) {
+    html += '<ul>';
+    for (const e of other) html += `<li>${escapeHTML(e.text)}</li>`;
+    html += '</ul>';
+  }
+  // Add auto-generated suggestions based on content
+  html += '<ul>';
+  if (modelBlend.length > 0) html += '<li>Review latest model runs for any shifts in the blend rationale noted above.</li>';
+  if (observations.length > 0) html += '<li>Continue monitoring observations for any further verification or divergence trends.</li>';
+  if (actions.length > 0) html += '<li>Follow up on client notifications issued during this shift.</li>';
+  if (entries.length > 3) html += '<li>Review the full capture log for additional context not summarized here.</li>';
+  html += '</ul>';
+
+  return html;
+}
+
+function handleVoicePrompt() {
+  const input = document.getElementById('voicePromptInput');
+  const text = input.value.trim().toLowerCase();
+  if (!text) return;
+  input.value = '';
+
+  if (text.includes('enhance') || text.includes('format') || text.includes('handover') || text.includes('summary') || text.includes('generate')) {
+    enhanceNotes();
+  } else if (text.includes('clear') || text.includes('reset')) {
+    clearVoiceSession();
+  } else {
+    // Treat as a manual entry
+    addVoiceEntry(input.value || text);
+  }
+}
+
+// ============================================================
+// VOICE COMPANION — CLEAR SESSION
+// ============================================================
+function clearVoiceSession() {
+  if (state.voiceEntries.length === 0 && !state.voiceEnhanced) return;
+  if (!confirm('Clear all captured notes and the enhanced handover? This cannot be undone.')) return;
+
+  state.voiceEntries = [];
+  state.voiceEnhanced = false;
+  state.voiceEnhancedEdited = false;
+
+  document.getElementById('voiceEntries').innerHTML = '';
+  document.getElementById('voiceEnhanced').style.display = 'none';
+  document.getElementById('voiceEnhancedContent').innerHTML = '';
+  document.getElementById('voicePlaceholder').style.display = 'block';
+  document.getElementById('voiceTextarea').value = '';
+  document.getElementById('voiceEntryCount').textContent = '0 entries';
+
+  if (state.voiceRecording) stopVoiceRecording();
+}
+
+// ============================================================
+// UTILITY
+// ============================================================
+function escapeHTML(str) {
+  const div = document.createElement('div');
+  div.textContent = str;
+  return div.innerHTML;
+}
+
+// Set today's date in voice panel
+document.getElementById('voiceDate').textContent = new Date().toLocaleDateString('en-US', {
+  weekday: 'short',
+  month: 'short',
+  day: 'numeric'
+});
+
+// Check speech support on load
+if (!speechSupported) {
+  document.getElementById('chatSpeechNotice').style.display = 'block';
+  document.getElementById('voiceSpeechNotice').style.display = 'block';
+}
+</script>
+
+</body>
+</html>
